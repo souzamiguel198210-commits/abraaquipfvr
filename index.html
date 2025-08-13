@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pedido Especial 💖</title>
+  <style>
+    body {
+      font-family: 'Arial', sans-serif;
+      margin: 0;
+      padding: 0;
+      background: linear-gradient(120deg, #fbc2eb, #a6c1ee);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      text-align: center;
+      transition: background 0.5s;
+    }
+
+    .container {
+      background: rgba(255, 255, 255, 0.95);
+      padding: 40px;
+      border-radius: 20px;
+      box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+      max-width: 500px;
+    }
+
+    h1 {
+      font-size: 28px;
+      color: #ff6f91;
+      margin-bottom: 20px;
+    }
+
+    p {
+      font-size: 18px;
+      margin-bottom: 30px;
+    }
+
+    .buttons {
+      display: flex;
+      justify-content: space-around;
+      margin-bottom: 20px;
+    }
+
+    .btn {
+      padding: 12px 25px;
+      border-radius: 50px;
+      border: none;
+      font-size: 16px;
+      cursor: pointer;
+      font-weight: bold;
+      transition: transform 0.2s;
+    }
+
+    .btn:hover {
+      transform: scale(1.1);
+    }
+
+    .sim {
+      background-color: #ff6f91;
+      color: white;
+    }
+
+    .sim:hover {
+      background-color: #ff3f6e;
+    }
+
+    .nao {
+      background-color: #bbb;
+      color: white;
+    }
+
+    canvas {
+      background: #fff;
+      border: 2px solid #333;
+      border-radius: 10px;
+      display: block;
+      margin: 0 auto;
+    }
+
+    #mensagem {
+      margin-top: 20px;
+      font-size: 18px;
+      font-weight: bold;
+      color: #333;
+    }
+
+    #nivel {
+      margin-top: 10px;
+      font-size: 16px;
+      color: #555;
+    }
+
+    #reiniciar {
+      margin-top: 15px;
+      display: none;
+      padding: 10px 20px;
+      font-size: 16px;
+      border-radius: 50px;
+      border: none;
+      background-color: #ff6f91;
+      color: white;
+      cursor: pointer;
+    }
+
+    #reiniciar:hover {
+      background-color: #ff3f6e;
+    }
+  </style>
+</head>
+<body>
+  <div class="container" id="container">
+    <h1>Quer namorar comigo? 💖</h1>
+    <p>Escolha uma opção abaixo:</p>
+    <div class="buttons">
+      <button class="btn sim" onclick="resposta('sim')">SIM</button>
+      <button class="btn nao" onclick="resposta('nao')">NÃO</button>
+    </div>
+    <div id="mensagem"></div>
+    <div id="nivel"></div>
+    <div id="jogo"></div>
+    <button id="reiniciar" onclick="reiniciar()">Reiniciar</button>
+  </div>
+
+  <script>
+    let nivelAtual = 1;
+    let recorde = 0;
+
+    // Verificar se o usuário já clicou NÃO antes
+    window.onload = function() {
+      if(localStorage.getItem('escolha') === 'nao'){
+        mostrarNao();
+      }
+    }
+
+    function mostrarNao() {
+      document.body.style.background = "#ccc";
+      const container = document.getElementById('container');
+      container.innerHTML = "<h1>Você perdeu a chance de se divertir comigo 😔💛</h1>";
+    }
+
+    function resposta(opcao) {
+      if(opcao === 'nao'){
+        // Salvar escolha no localStorage
+        localStorage.setItem('escolha', 'nao');
+        mostrarNao();
+      } else {
+        iniciarJogoCompleto();
+      }
+    }
+
+    function atualizarNivel() {
+      document.getElementById('nivel').innerHTML = `Nível: ${nivelAtual} | Recorde Máximo: ${recorde}`;
+    }
+
+    function iniciarJogoCompleto() {
+      const container = document.getElementById('container');
+      container.innerHTML = `
+        <div id="mensagem">Obaaa! Vamos jogar um mini jogo da cobrança! ⚽💖<br>Clique na bola para chutar!</div>
+        <div id="nivel"></div>
+        <div id="jogo"><canvas id="campo" width="400" height="250"></canvas></div>
+        <button id="reiniciar" onclick="reiniciar()">Reiniciar</button>
+      `;
+      atualizarNivel();
+      iniciarJogo();
+    }
+
+    function iniciarJogo() {
+      const canvas = document.getElementById('campo');
+      const ctx = canvas.getContext('2d');
+      const bola = {x: 200, y: 220, radius: 10, chutando: false, velY: 0};
+      let chuteFeito = false;
+
+      const golVelocidade = [0, 1, 2, 3, 4]; // nível 1-5
+      const gol = {x: 150, y: 20, width: 100, height: 20, velX: golVelocidade[nivelAtual-1]};
+
+      function desenhar() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        gol.x += gol.velX;
+        if(gol.x <= 0 || gol.x + gol.width >= canvas.width) gol.velX *= -1;
+
+        ctx.fillStyle = "#ff6f91";
+        ctx.fillRect(gol.x, gol.y, gol.width, gol.height);
+
+        ctx.beginPath();
+        ctx.arc(bola.x, bola.y, bola.radius, 0, Math.PI * 2);
+        ctx.fillStyle = "#333";
+        ctx.fill();
+        ctx.closePath();
+
+        if(bola.chutando){
+          bola.y -= bola.velY;
+          bola.velY += 0.1;
+
+          if(bola.y <= gol.y + gol.height){
+            bola.chutando = false;
+            chuteFeito = true;
+
+            if(bola.x > gol.x && bola.x < gol.x + gol.width){
+              nivelAtual++;
+              if(nivelAtual > 5){
+                document.body.innerHTML = "<h1>Parabéns! 🎉💖 Você completou todos os níveis! Obrigado por aceitar meu pedido! 😍</h1>";
+              } else {
+                if(nivelAtual-1 > recorde) recorde = nivelAtual-1;
+                atualizarNivel();
+                bola.y = 220;
+                bola.chutando = false;
+                chuteFeito = false;
+                gol.velX = golVelocidade[nivelAtual-1];
+              }
+            } else {
+              document.getElementById('mensagem').innerHTML = "Ops! 😅 Você errou o gol! Mas tudo bem...";
+              document.getElementById('reiniciar').style.display = "block";
+            }
+          }
+        }
+
+        requestAnimationFrame(desenhar);
+      }
+
+      canvas.addEventListener('click', (e) => {
+        if(!bola.chutando && !chuteFeito){
+          const rect = canvas.getBoundingClientRect();
+          bola.x = e.clientX - rect.left;
+          bola.chutando = true;
+          bola.velY = 5 + nivelAtual*0.5;
+        }
+      });
+
+      desenhar();
+    }
+
+    function reiniciar() {
+      nivelAtual = 1;
+      document.getElementById('reiniciar').style.display = "none";
+      iniciarJogoCompleto();
+    }
+  </script>
+</body>
+</html>
